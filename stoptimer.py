@@ -81,7 +81,7 @@ def off_note(target: datetime.datetime | None, now: datetime.datetime) -> str:
     """OFF の間に出す、ON にした後どうなるか。"""
     if target is None:
         return 'OFF にするまで ON が続きます'
-    return f'ON にすると{_day_prefix(target, now)}{target:%H:%M} に自動で OFF'
+    return f'ON にすると、{_day_prefix(target, now)}{target:%H:%M} に自動で OFF にします'
 
 
 def update_line(update_note: str, stop_label: str | None) -> str:
@@ -100,12 +100,14 @@ def tray_stop_label(target: datetime.datetime | None, now: datetime.datetime,
 
 
 def tray_title(running: bool, stop_label: str | None) -> str:
-    """トレイのツールチップ。"""
+    """トレイのツールチップ。1行目が状態、2行目が左クリックの操作。"""
     if not running:
-        return "I'm fine - OFF"
-    if stop_label:
-        return f"I'm fine - ON（{stop_label}）"
-    return "I'm fine - ON"
+        state = "I'm fine - OFF"
+    elif stop_label:
+        state = f"I'm fine - ON（{stop_label}）"
+    else:
+        state = "I'm fine - ON"
+    return state + '\nクリックで切り替え'
 
 
 # ── 更新後の再起動 ────────────────────────────────────────────────────────

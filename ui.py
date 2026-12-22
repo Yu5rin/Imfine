@@ -24,7 +24,7 @@ from theme import THEMES
 from titlebar import TitleBarThemeHelper
 
 
-VERSION = '1.17.1'
+VERSION = '1.17.2'
 
 APP_NAME = "I'm fine"
 
@@ -336,6 +336,7 @@ class App(tk.Tk):
         self.protocol('WM_DELETE_WINDOW', self._on_close)
         self.bind('<Unmap>', self._on_unmap)
         self.bind('<Button-1>', self._on_click_outside, add='+')
+        self.bind('<space>', self._on_window_space)
 
         # トレイアイコンは起動から終了まで出したままにする
         self._tray = tray.Tray(self._post_tray, VERSION, _load_tray_image)
@@ -603,24 +604,7 @@ class App(tk.Tk):
         check(s, self._auto_on, f'{APP_NAME} の起動時に自動で ON にする', self._save)
         check(s, self._start_in_tray, '起動時はウィンドウを出さずタスクトレイに格納する', self._save)
 
-        s = section(left, 'タスクトレイ')
-        check(s, self._minimize_to_tray, '最小化したらタスクトレイに格納する', self._save)
-        check(s, self._close_to_tray, '閉じる（×）でタスクトレイに格納する', self._save)
-        check(s, self._notify_toggle, 'ON/OFF を切り替えたとき通知する', self._save)
-
-        s = section(right, '表示', first=True)
-        row = self._reg(tk.Frame(s), 'surface')
-        row.pack(fill='x', pady=px(2))
-        lbl = self._reg(tk.Label(row, text='テーマ', font=self._font(FONT_BODY)), 'text_surface')
-        lbl.pack(side='left', padx=(0, px(12)))
-        for value, text in (('system', 'Windows に合わせる'), ('light', 'ライト'), ('dark', 'ダーク')):
-            rb = self._reg(tk.Radiobutton(
-                row, variable=self._theme_var, value=value, text=text,
-                font=self._font(FONT_BODY), highlightthickness=1, takefocus=1,
-                command=lambda: self._set_theme_choice(self._theme_var.get())), 'radio')
-            rb.pack(side='left', padx=(0, px(8)))
-
-        s = section(right, '更新')
+        s = section(left, '更新')
         check(s, self._auto_update_enabled, '自動で更新する', self._save)
         row = self._reg(tk.Frame(s), 'surface')
         row.pack(fill='x', pady=(px(6), px(2)))
@@ -631,6 +615,23 @@ class App(tk.Tk):
             tk.Label(row, text=self._update_label_text, font=self._font(FONT_SMALL),
                      anchor='w'), 'muted_surface')
         self._update_lbl.pack(side='left', padx=(px(8), 0), fill='x', expand=True)
+
+        s = section(right, 'タスクトレイ', first=True)
+        check(s, self._minimize_to_tray, '最小化したらタスクトレイに格納する', self._save)
+        check(s, self._close_to_tray, '閉じる（×）でタスクトレイに格納する', self._save)
+        check(s, self._notify_toggle, 'ON/OFF を切り替えたとき通知する', self._save)
+
+        s = section(right, '表示')
+        row = self._reg(tk.Frame(s), 'surface')
+        row.pack(fill='x', pady=px(2))
+        lbl = self._reg(tk.Label(row, text='テーマ', font=self._font(FONT_BODY)), 'text_surface')
+        lbl.pack(side='left', padx=(0, px(12)))
+        for value, text in (('system', 'Windows に合わせる'), ('light', 'ライト'), ('dark', 'ダーク')):
+            rb = self._reg(tk.Radiobutton(
+                row, variable=self._theme_var, value=value, text=text,
+                font=self._font(FONT_BODY), highlightthickness=1, takefocus=1,
+                command=lambda: self._set_theme_choice(self._theme_var.get())), 'radio')
+            rb.pack(side='left', padx=(0, px(8)))
 
         sep = self._reg(tk.Frame(outer, height=1), 'sep')
         sep.pack(fill='x', pady=(px(12), px(12)))
@@ -945,6 +946,14 @@ class App(tk.Tk):
         return bool(self._stop_timer_enabled.get())
 
     # ── ON / OFF ──────────────────────────────────────────────────────────
+
+    def _on_window_space(self, event: tk.Event) -> None:
+        """開いた直後など、どの部品も選んでいないときの Space でも切り替える。
+
+        スイッチを最初から選んだ状態にすると枠が出続けるため、ウィンドウ側で受ける。
+        """
+        if event.widget is self:
+            self._toggle_sw._click()
 
     def _on_state_click(self, _event=None) -> None:
         """OFF のときの案内文は、スイッチと同じく押すと ON になる。"""

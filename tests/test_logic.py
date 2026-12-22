@@ -100,10 +100,10 @@ class TextTests(unittest.TestCase):
                          '明日 17:00 に自動で OFF')
 
     def test_ツールチップ(self):
-        self.assertEqual(stoptimer.tray_title(False, '17:00 に自動で OFF'), "I'm fine - OFF")
+        self.assertEqual(stoptimer.tray_title(False, '17:00 に自動で OFF'), "I'm fine - OFF\nクリックで切り替え")
         self.assertEqual(stoptimer.tray_title(True, '17:00 に自動で OFF'),
-                         "I'm fine - ON（17:00 に自動で OFF）")
-        self.assertEqual(stoptimer.tray_title(True, None), "I'm fine - ON")
+                         "I'm fine - ON（17:00 に自動で OFF）\nクリックで切り替え")
+        self.assertEqual(stoptimer.tray_title(True, None), "I'm fine - ON\nクリックで切り替え")
         # Windows のツールチップは 127 文字まで
         self.assertLess(len(stoptimer.tray_title(True, '明日 17:00 に自動で OFF')), 128)
 
@@ -272,7 +272,7 @@ class NoteLineTest(unittest.TestCase):
     def test_OFFのときは次の停止時刻を出す(self):
         now = datetime.datetime(2026, 1, 1, 18, 0)
         target = stoptimer.calc_stop_target(now, 17, 0)
-        self.assertEqual(stoptimer.off_note(target, now), 'ON にすると明日 17:00 に自動で OFF')
+        self.assertEqual(stoptimer.off_note(target, now), 'ON にすると、明日 17:00 に自動で OFF にします')
         self.assertEqual(stoptimer.off_note(None, now), 'OFF にするまで ON が続きます')
 
     def test_更新中も停止予定を隠さない(self):
