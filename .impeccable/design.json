@@ -1,0 +1,494 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T00:00:00Z",
+  "title": "Design System: I'm fine",
+  "extensions": {
+    "colorMeta": {
+      "switch-on": {
+        "role": "primary",
+        "displayName": "switch-on",
+        "canonical": "#2E7D32",
+        "tonalRamp": [
+          "#0C1F0C",
+          "#173E19",
+          "#225E26",
+          "#2E7D32",
+          "#629E65",
+          "#8CB88E",
+          "#B6D2B7",
+          "#E0ECE0"
+        ]
+      },
+      "switch-off": {
+        "role": "neutral",
+        "displayName": "switch-off",
+        "canonical": "#6B7280",
+        "tonalRamp": [
+          "#1B1C20",
+          "#363940",
+          "#505660",
+          "#6B7280",
+          "#9095A0",
+          "#AEB1B9",
+          "#CBCED3",
+          "#E9EAEC"
+        ]
+      },
+      "switch-off-dark": {
+        "role": "neutral",
+        "displayName": "switch-off-dark",
+        "canonical": "#5A5F66",
+        "tonalRamp": [
+          "#16181A",
+          "#2D3033",
+          "#44474C",
+          "#5A5F66",
+          "#83878C",
+          "#A4A7AB",
+          "#C5C7C9",
+          "#E6E7E8"
+        ]
+      },
+      "on-text-dark": {
+        "role": "primary",
+        "displayName": "on-text-dark",
+        "canonical": "#43A047",
+        "tonalRamp": [
+          "#112812",
+          "#225024",
+          "#327835",
+          "#43A047",
+          "#72B875",
+          "#98CB9A",
+          "#BDDEBF",
+          "#E3F1E3"
+        ]
+      },
+      "knob": {
+        "role": "neutral",
+        "displayName": "knob",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#BFBFBF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "bg",
+        "canonical": "#F3F3F3",
+        "tonalRamp": [
+          "#3D3D3D",
+          "#7A7A7A",
+          "#B6B6B6",
+          "#F3F3F3",
+          "#F6F6F6",
+          "#F8F8F8",
+          "#FBFBFB",
+          "#FDFDFD"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "surface",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#404040",
+          "#808080",
+          "#BFBFBF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "text",
+        "canonical": "#1B1B1B",
+        "tonalRamp": [
+          "#070707",
+          "#0E0E0E",
+          "#141414",
+          "#1B1B1B",
+          "#545454",
+          "#828282",
+          "#AFAFAF",
+          "#DDDDDD"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "muted",
+        "canonical": "#5C5C5C",
+        "tonalRamp": [
+          "#171717",
+          "#2E2E2E",
+          "#454545",
+          "#5C5C5C",
+          "#858585",
+          "#A5A5A5",
+          "#C6C6C6",
+          "#E7E7E7"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "border",
+        "canonical": "#E0E0E0",
+        "tonalRamp": [
+          "#383838",
+          "#707070",
+          "#A8A8A8",
+          "#E0E0E0",
+          "#E8E8E8",
+          "#EEEEEE",
+          "#F4F4F4",
+          "#FAFAFA"
+        ]
+      },
+      "button-bg": {
+        "role": "neutral",
+        "displayName": "button-bg",
+        "canonical": "#E6E6E6",
+        "tonalRamp": [
+          "#3A3A3A",
+          "#737373",
+          "#ACACAC",
+          "#E6E6E6",
+          "#ECECEC",
+          "#F1F1F1",
+          "#F6F6F6",
+          "#FBFBFB"
+        ]
+      },
+      "button-hover": {
+        "role": "neutral",
+        "displayName": "button-hover",
+        "canonical": "#D9D9D9",
+        "tonalRamp": [
+          "#363636",
+          "#6C6C6C",
+          "#A3A3A3",
+          "#D9D9D9",
+          "#E2E2E2",
+          "#EAEAEA",
+          "#F2F2F2",
+          "#F9F9F9"
+        ]
+      },
+      "button-border": {
+        "role": "neutral",
+        "displayName": "button-border",
+        "canonical": "#8A8A8A",
+        "tonalRamp": [
+          "#222222",
+          "#454545",
+          "#686868",
+          "#8A8A8A",
+          "#A7A7A7",
+          "#BFBFBF",
+          "#D6D6D6",
+          "#EDEDED"
+        ]
+      },
+      "disabled": {
+        "role": "neutral",
+        "displayName": "disabled",
+        "canonical": "#9E9E9E",
+        "tonalRamp": [
+          "#282828",
+          "#4F4F4F",
+          "#767676",
+          "#9E9E9E",
+          "#B6B6B6",
+          "#CACACA",
+          "#DDDDDD",
+          "#F0F0F0"
+        ]
+      },
+      "warn-bg": {
+        "role": "neutral",
+        "displayName": "warn-bg",
+        "canonical": "#FDE7E9",
+        "tonalRamp": [
+          "#3F3A3A",
+          "#7E7474",
+          "#BEADAF",
+          "#FDE7E9",
+          "#FEEDEE",
+          "#FEF2F3",
+          "#FEF7F7",
+          "#FFFBFC"
+        ]
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "bg-dark",
+        "canonical": "#202020",
+        "tonalRamp": [
+          "#080808",
+          "#101010",
+          "#181818",
+          "#202020",
+          "#585858",
+          "#848484",
+          "#B1B1B1",
+          "#DEDEDE"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "surface-dark",
+        "canonical": "#2B2B2B",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#161616",
+          "#202020",
+          "#2B2B2B",
+          "#606060",
+          "#8A8A8A",
+          "#B5B5B5",
+          "#DFDFDF"
+        ]
+      },
+      "text-dark": {
+        "role": "neutral",
+        "displayName": "text-dark",
+        "canonical": "#F2F2F2",
+        "tonalRamp": [
+          "#3C3C3C",
+          "#797979",
+          "#B6B6B6",
+          "#F2F2F2",
+          "#F5F5F5",
+          "#F8F8F8",
+          "#FAFAFA",
+          "#FDFDFD"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "muted-dark",
+        "canonical": "#A6A6A6",
+        "tonalRamp": [
+          "#2A2A2A",
+          "#535353",
+          "#7C7C7C",
+          "#A6A6A6",
+          "#BCBCBC",
+          "#CECECE",
+          "#E0E0E0",
+          "#F2F2F2"
+        ]
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "border-dark",
+        "canonical": "#3A3A3A",
+        "tonalRamp": [
+          "#0E0E0E",
+          "#1D1D1D",
+          "#2C2C2C",
+          "#3A3A3A",
+          "#6B6B6B",
+          "#939393",
+          "#BABABA",
+          "#E1E1E1"
+        ]
+      },
+      "button-bg-dark": {
+        "role": "neutral",
+        "displayName": "button-bg-dark",
+        "canonical": "#3A3A3A",
+        "tonalRamp": [
+          "#0E0E0E",
+          "#1D1D1D",
+          "#2C2C2C",
+          "#3A3A3A",
+          "#6B6B6B",
+          "#939393",
+          "#BABABA",
+          "#E1E1E1"
+        ]
+      },
+      "button-hover-dark": {
+        "role": "neutral",
+        "displayName": "button-hover-dark",
+        "canonical": "#474747",
+        "tonalRamp": [
+          "#121212",
+          "#242424",
+          "#353535",
+          "#474747",
+          "#757575",
+          "#9A9A9A",
+          "#BFBFBF",
+          "#E3E3E3"
+        ]
+      },
+      "button-border-dark": {
+        "role": "neutral",
+        "displayName": "button-border-dark",
+        "canonical": "#767676",
+        "tonalRamp": [
+          "#1E1E1E",
+          "#3B3B3B",
+          "#585858",
+          "#767676",
+          "#989898",
+          "#B4B4B4",
+          "#CFCFCF",
+          "#EAEAEA"
+        ]
+      },
+      "disabled-dark": {
+        "role": "neutral",
+        "displayName": "disabled-dark",
+        "canonical": "#6E6E6E",
+        "tonalRamp": [
+          "#1C1C1C",
+          "#373737",
+          "#525252",
+          "#6E6E6E",
+          "#929292",
+          "#AFAFAF",
+          "#CCCCCC",
+          "#E9E9E9"
+        ]
+      },
+      "warn-bg-dark": {
+        "role": "neutral",
+        "displayName": "warn-bg-dark",
+        "canonical": "#5C2626",
+        "tonalRamp": [
+          "#170A0A",
+          "#2E1313",
+          "#451C1C",
+          "#5C2626",
+          "#855C5C",
+          "#A58888",
+          "#C6B3B3",
+          "#E7DEDE"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "status": {
+        "displayName": "status",
+        "purpose": "経過時間と操作の案内"
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "入力部品"
+      },
+      "heading": {
+        "displayName": "heading",
+        "purpose": "設定の見出し"
+      },
+      "small": {
+        "displayName": "small",
+        "purpose": "補足とボタン"
+      },
+      "switch-label": {
+        "displayName": "switch-label",
+        "purpose": "スイッチ内の ON/OFF"
+      }
+    },
+    "shadows": [
+      {
+        "name": "knob",
+        "value": "0 2px 0 rgba(0,0,0,0.24)",
+        "purpose": "スイッチのつまみ"
+      }
+    ],
+    "motion": [
+      {
+        "name": "switch-ease",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "つまみの移動 (16ms ごとに残りの22%を進む動きの近似)"
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Switch ON",
+      "kind": "custom",
+      "description": "ON のスイッチ",
+      "html": "<button class=\"ds-sw\">ON<span></span></button>",
+      "css": ".ds-sw{position:relative;width:200px;height:64px;border:0;border-radius:32px;background:#2E7D32;color:#fff;font:700 18px 'Segoe UI',sans-serif;text-align:left;padding:0 0 0 54px;cursor:pointer}.ds-sw span{position:absolute;right:6px;top:6px;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.24)}.ds-sw:focus-visible{outline:2px solid #1B1B1B;outline-offset:2px}.ds-sw:active{background:#2E7D32}",
+      "refersTo": "switch-on"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "description": "枠線付きの平らなボタン",
+      "html": "<button class=\"ds-btn\">設定</button>",
+      "css": ".ds-btn{font-family:'Yu Gothic UI','Meiryo UI',sans-serif;font-size:9pt;background:#E6E6E6;color:#1B1B1B;border:1px solid #8A8A8A;border-radius:0;padding:3px 12px;cursor:pointer}.ds-btn:hover{background:#D9D9D9}.ds-btn:focus-visible{outline:none;border-color:#1B1B1B}.ds-btn:active{background:#D9D9D9}",
+      "refersTo": "button"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "description": "設定のまとまり",
+      "html": "<div class=\"ds-card\">決まった時刻に自動で OFF にする</div>",
+      "css": ".ds-card{font-family:'Yu Gothic UI','Meiryo UI',sans-serif;font-size:10pt;background:#fff;color:#1B1B1B;border:1px solid #E0E0E0;padding:10px 12px}",
+      "refersTo": "card"
+    },
+    {
+      "name": "Checkbox",
+      "kind": "input",
+      "description": "OS 標準に配色を当てたチェック",
+      "html": "<label class=\"ds-check\"><input type=\"checkbox\" checked>自動で更新する</label>",
+      "css": ".ds-check{font-family:'Yu Gothic UI','Meiryo UI',sans-serif;font-size:10pt;color:#1B1B1B;display:flex;gap:6px;align-items:center}.ds-check input{accent-color:#1B1B1B}.ds-check input:focus-visible{outline:1px solid #1B1B1B}.ds-check:hover{cursor:default}.ds-check:active{color:#1B1B1B}"
+    },
+    {
+      "name": "Time field",
+      "kind": "input",
+      "description": "停止時刻の入力欄",
+      "html": "<input class=\"ds-time\" type=\"number\" value=\"17\" min=\"0\" max=\"23\">",
+      "css": ".ds-time{font-family:'Yu Gothic UI','Meiryo UI',sans-serif;font-size:10pt;width:3.5em;text-align:center;background:#fff;color:#1B1B1B;border:1px solid #E0E0E0;padding:4px}.ds-time:hover{border-color:#8A8A8A}.ds-time:focus-visible{outline:none;border-color:#2E7D32}.ds-time:active{border-color:#2E7D32}.ds-time:invalid{background:#FDE7E9}"
+    }
+  ],
+  "narrative": {
+    "northStar": "壁のスイッチ",
+    "overview": "部屋の壁のスイッチのように、押せば切り替わり、どちらになっているかが離れて見ても分かる。\n画面の主役は大きなスイッチ1つで、ほかの要素はその下に静かに並ぶ。説明を読まなくても\n使えることを優先する。派手な装飾と、色を増やすことはしない。",
+    "keyCharacteristics": [
+      "大きなスイッチが最上部にある",
+      "色は無彩色と、ON を表す緑だけ",
+      "まとまりは面の色と 1px の枠線で区切る",
+      "ライトとダークの2つの配色",
+      "状態は色に加えて、文字と形でも示す"
+    ],
+    "rules": [
+      {
+        "name": "緑は ON だけ",
+        "body": "緑は「ON である」ことを意味する。ボタンや飾りには使わない。",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** 緑は ON の状態だけに使う。",
+      "**Do** 状態は色に加えて、文字か形でも示す。",
+      "**Do** ライトとダークの両方の値を定義する。",
+      "**Do** 立体感を足すときは、薄い影を1段までにする。"
+    ],
+    "donts": [
+      "**Don't** グラデーション、光る効果、大きな動きなどの派手な装飾を使う。",
+      "**Don't** 強調色を増やす。"
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "6de4dd2e31f4c331fa0773d1fbc96c8873e888b9718c1a5f42253c21850ae9a5"
+  }
+}
