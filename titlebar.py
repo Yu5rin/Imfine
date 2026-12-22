@@ -26,6 +26,47 @@ def _to_colorref(hex_color: str) -> int:
     return (b << 16) | (g << 8) | r  # COLORREF は 0x00BBGGRR
 
 
+def frame_insets(hwnd: int) -> tuple[int, int, int]:
+    """ウィンドウの見えない縁。(左, 右, 外側の幅と中身の幅の差) を返す。
+
+    Windows 10 以降は、ウィンドウの左右に透明なつかみしろがある。これを差し引かないと、
+    2つのウィンドウを並べても間が空いて見える。取れない環境では (0, 0, 0)。
+    """
+    if sys.platform != 'win32' or not hwnd:
+        return 0, 0, 0
+    try:
+        import ctypes
+        import ctypes.wintypes as wt
+
+        user32, dwmapi = ctypes.windll.user32, ctypes.windll.dwmapi
+        outer, visible, client = wt.RECT(), wt.RECT(), wt.RECT()
+        if not (user32.GetWindowRect(wt.HWND(hwnd), ctypes.byref(outer))
+                and user32.GetClientRect(wt.HWND(hwnd), ctypes.byref(client))):
+            return 0, 0, 0
+        # 9 = DWMWA_EXTENDED_FRAME_BOUNDS (実際に見えている範囲)
+        if dwmapi.DwmGetWindowAttribute(wt.HWND(hwnd), wt.DWORD(9), ctypes.byref(visible),
+                                        wt.DWORD(ctypes.sizeof(visible))) != 0:
+            return 0, 0, 0
+        return (max(0, visible.left - outer.left), max(0, outer.right - visible.right),
+                max(0, (outer.right - outer.left) - (client.right - client.left)))
+    except (OSError, AttributeError):
+        return 0, 0, 0
+
+
+def side_by_side_x(main_x: int, main_width: int, width: int, insets: tuple,
+                   screen_x: int, screen_width: int) -> int:
+    """メインの右に接して置く x 座標。はみ出すなら左に接して置き、画面内に収める。
+
+    main_x は外枠の左端、main_width と width は中身の幅。
+    """
+    left, right, extra = insets
+    outer = width + extra
+    x = main_x + main_width + extra - right - left
+    if x + outer - right > screen_x + screen_width:
+        x = main_x + left - outer + right
+    return max(screen_x - left, min(x, screen_x + screen_width - outer + right))
+
+
 class TitleBarThemeHelper:
     """DWM API でタイトルバーをアプリのテーマに連動させる静的ヘルパー。
 

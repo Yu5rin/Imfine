@@ -22,10 +22,10 @@ import updater
 import widgets
 from controller import Controller
 from theme import THEMES
-from titlebar import TitleBarThemeHelper
+from titlebar import TitleBarThemeHelper, frame_insets, side_by_side_x
 
 
-VERSION = '1.18.0'
+VERSION = '1.18.1'
 
 APP_NAME = "I'm fine"
 
@@ -650,23 +650,22 @@ class App(tk.Tk):
         self._themed = [(w, r) for w, r in self._themed if self._alive(w)]
 
     def _place_settings(self, win: tk.Toplevel) -> None:
-        """メインの右に出す。画面からはみ出すならメインの左。どちらにしても画面内に収める。"""
+        """メインの右に接して出す。画面からはみ出すならメインの左。どちらにしても画面内に収める。"""
         win.update_idletasks()
         w, h = win.winfo_reqwidth(), win.winfo_reqheight()
         vx, vy, vw, vh = self._virtual_screen()
-        gap = self._px(12)
         frame = self._px(16)  # 枠とタイトルバーのぶんの余裕
         if self._main_visible():
-            mx, my = self.winfo_x(), self.winfo_y()
-            mw = self.winfo_width() + frame
-            x = mx + mw + gap
-            if x + w + frame > vx + vw:
-                x = mx - w - frame - gap
-            y = my
+            hwnd = 0
+            if sys.platform == 'win32':
+                import ctypes
+                hwnd = ctypes.windll.user32.GetParent(self.winfo_id())
+            x = side_by_side_x(self.winfo_x(), self.winfo_width(), w,
+                               frame_insets(hwnd), vx, vw)
+            y = self.winfo_y()
         else:
-            x = vx + (vw - w) // 2
+            x = max(vx, min(vx + (vw - w) // 2, vx + vw - w - frame))
             y = vy + (vh - h) // 2
-        x = max(vx, min(x, vx + vw - w - frame))
         y = max(vy, min(y, vy + vh - h - frame * 3))
         win.geometry(f'+{x}+{y}')
 

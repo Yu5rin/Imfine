@@ -18,6 +18,7 @@ import settings  # noqa: E402
 import startup  # noqa: E402
 import stoptimer  # noqa: E402
 import theme  # noqa: E402
+import titlebar  # noqa: E402
 
 DT = datetime.datetime
 
@@ -280,6 +281,28 @@ class NoteLineTest(unittest.TestCase):
                          '更新をダウンロード中…')
         self.assertEqual(stoptimer.update_line('更新をダウンロード中…', '17:00 に自動で OFF'),
                          '更新中…（17:00 に自動で OFF）')
+
+
+class SideBySideTest(unittest.TestCase):
+    """設定ウィンドウをメインに接して置く位置。"""
+
+    def visible(self, x, width, insets):
+        left, right, extra = insets
+        return x + left, x + width + extra - right
+
+    def test_right_side_touches(self):
+        insets = (7, 7, 16)
+        x = titlebar.side_by_side_x(100, 300, 800, insets, 0, 1920)
+        self.assertEqual(self.visible(x, 800, insets)[0], self.visible(100, 300, insets)[1])
+
+    def test_left_side_touches_when_right_overflows(self):
+        insets = (7, 7, 16)
+        x = titlebar.side_by_side_x(1500, 300, 800, insets, 0, 1920)
+        self.assertEqual(self.visible(x, 800, insets)[1], self.visible(1500, 300, insets)[0])
+
+    def test_stays_on_screen(self):
+        x = titlebar.side_by_side_x(200, 300, 800, (0, 0, 0), 0, 900)
+        self.assertEqual(x, 0)
 
 
 if __name__ == '__main__':

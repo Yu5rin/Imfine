@@ -21,6 +21,23 @@ def rounded_image(master, w: int, h: int, radius: int, outer: str, fill: str,
     return ImageTk.PhotoImage(img.resize((w, h), Image.LANCZOS), master=master)
 
 
+def chevrons_image(master, w: int, h: int, fill: str, color: str) -> ImageTk.PhotoImage:
+    """時刻欄の上下の山形。tkinter の線は縁がギザギザになるため PIL で描く。"""
+    img = Image.new('RGB', (w * _S, h * _S), fill)
+    d = ImageDraw.Draw(img)
+    width = max(2, round(w / 9)) * _S
+    cx, mid, half = w * _S / 2, h * _S / 2, w * _S * .25
+    rise, gap = half * .7, max(h * .14, 2) * _S
+    for sign in (-1, 1):
+        base, tip = mid + sign * gap, mid + sign * (gap + rise)
+        points = [(cx - half, base), (cx, tip), (cx + half, base)]
+        d.line(points, fill=color, width=width, joint='curve')
+        for x, y in (points[0], points[2]):  # 線の端を丸める
+            d.ellipse([x - width / 2, y - width / 2, x + width / 2, y + width / 2],
+                      fill=color)
+    return ImageTk.PhotoImage(img.resize((w, h), Image.LANCZOS), master=master)
+
+
 def indicator_image(master, scale: float, checked: bool, focused: bool,
                     colors: dict, radio: bool = False) -> ImageTk.PhotoImage:
     """チェックボックス (角丸) とラジオボタン (丸) の印。右側に文字との間隔を含む。
@@ -183,7 +200,8 @@ class TimeField(RoundedFrame):
                               font=font, relief='flat', bd=0, highlightthickness=0,
                               validate='key', validatecommand=validate_cmd)
         self.entry.pack(side='left', padx=(pad, 0), pady=round(5 * scale))
-        self._aw, self._ah = round(18 * scale), round(26 * scale)
+        # 欄より高くすると枠の角に重なって形が崩れるので、数字の欄と同じ高さにする
+        self._aw, self._ah = round(18 * scale), self.entry.winfo_reqheight()
         self.arrows = tk.Canvas(self, width=self._aw, height=self._ah, bd=0,
                                 highlightthickness=0, cursor='hand2')
         self.arrows.pack(side='left', padx=(0, pad // 2))
@@ -256,7 +274,6 @@ class TimeField(RoundedFrame):
         a, w, h = self.arrows, self._aw, self._ah
         a.configure(bg=fill)
         a.delete('all')
-        color = c['text'] if self._enabled else c['disabled']
-        for tip, base in ((h * .18, h * .36), (h * .82, h * .64)):
-            a.create_line(w * .25, base, w * .5, tip, w * .75, base, fill=color,
-                          width=max(2, w // 9), capstyle='round', joinstyle='round')
+        self._chevrons = chevrons_image(a, w, h, fill,
+                                        c['text'] if self._enabled else c['disabled'])
+        a.create_image(0, 0, image=self._chevrons, anchor='nw')
