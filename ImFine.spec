@@ -54,7 +54,7 @@ a = Analysis(
     datas=[('icon.ico', '.'), ('icon.png', '.'), ('icon_off.png', '.')],
     hiddenimports=[
         'controller', 'settings', 'titlebar', 'updater',
-        'applog', 'instance', 'startup', 'stoptimer', 'theme', 'tray',
+        'applog', 'instance', 'startup', 'stoptimer', 'theme', 'tray', 'widgets',
         'PIL.BmpImagePlugin', 'PIL.PngImagePlugin',
         'PIL.ImageTk', 'PIL.ImageDraw', 'PIL.ImageFont',
         'pystray', 'pystray._win32', 'pystray._base',

@@ -19,12 +19,13 @@ import stoptimer
 import theme
 import tray
 import updater
+import widgets
 from controller import Controller
 from theme import THEMES
 from titlebar import TitleBarThemeHelper
 
 
-VERSION = '1.17.2'
+VERSION = '1.18.0'
 
 APP_NAME = "I'm fine"
 
@@ -406,38 +407,32 @@ class App(tk.Tk):
         finally:
             self._modal -= 1
 
-    def _button(self, parent, text: str, command) -> tk.Button:
-        """枠線の付いた平らなボタン。配置には戻り値の .box を使う。
+    def _button(self, parent, text: str, command,
+                on_surface: bool = False) -> widgets.RoundButton:
+        b = widgets.RoundButton(parent, text, command, self._font(FONT_SMALL), self._scale)
+        b._on_surface = on_surface
+        return self._reg(b, 'button')
 
-        Windows の tk.Button は枠の色を指定できないため、1px の Frame で囲む。
-        """
-        box = self._reg(tk.Frame(parent, bd=0), 'btn_border')
-        b = tk.Button(box, text=text, command=command,
-                      font=self._font(FONT_SMALL), relief='flat', bd=0,
-                      padx=self._px(12), pady=self._px(3), cursor='hand2',
-                      highlightthickness=0, takefocus=1)
-        b.pack(padx=1, pady=1)
-        b.box = box
-        box._focused = False
+    def _round_card(self, parent) -> widgets.RoundedFrame:
+        """角の丸いカード。中身は半径以上内側に置く。"""
+        return self._reg(widgets.RoundedFrame(parent, radius=self._px(12)), 'card')
+
+    def _indicator(self, parent, cls, **kwargs):
+        """角の丸いチェックボックス・丸いラジオボタン。操作は標準の部品のまま。"""
+        w = cls(parent, indicatoron=False, compound='left', bd=0, relief='flat',
+                offrelief='flat', overrelief='flat', highlightthickness=0,
+                takefocus=1, **kwargs)
+        w._radio = cls is tk.Radiobutton
+        w._focused = False
 
         def focus(on):
-            box._focused = on
-            box.configure(bg=self._t()['FOCUS' if on else 'BTN_BORDER'])
+            w._focused = on
+            self._style(w, 'check', self._t())
 
-        b.bind('<FocusIn>', lambda _: focus(True))
-        b.bind('<FocusOut>', lambda _: focus(False))
-        b.bind('<Return>', lambda _: b.invoke())
-
-        def enter(_):
-            if str(b['state']) != 'disabled':
-                b.configure(bg=self._t()['BTN_HOVER'])
-
-        def leave(_):
-            b.configure(bg=self._t()['BTN_BG'])
-
-        b.bind('<Enter>', enter)
-        b.bind('<Leave>', leave)
-        return self._reg(b, 'button')
+        w.bind('<FocusIn>', lambda _: focus(True))
+        w.bind('<FocusOut>', lambda _: focus(False))
+        w.bind('<Return>', lambda _: w.invoke())
+        return self._reg(w, 'check')
 
     # ── 画面の組み立て ────────────────────────────────────────────────────
 
@@ -464,27 +459,26 @@ class App(tk.Tk):
         self._note_lbl.pack(pady=(px(2), 0))
 
         # 停止時刻のカード
-        card = self._reg(tk.Frame(outer, highlightthickness=1, bd=0), 'card')
+        card = self._round_card(outer)
         card.pack(fill='x', pady=(px(12), 0))
         inner = self._reg(tk.Frame(card), 'surface')
         inner.pack(fill='x', padx=px(12), pady=px(10))
 
-        cb = self._reg(tk.Checkbutton(
-            inner, variable=self._stop_timer_enabled,
+        cb = self._indicator(
+            inner, tk.Checkbutton, variable=self._stop_timer_enabled,
             text='決まった時刻に自動で OFF にする', font=self._font(FONT_BODY),
-            command=self._on_timer_toggle, anchor='w', highlightthickness=1,
-            takefocus=1), 'check')
+            command=self._on_timer_toggle, anchor='w')
         cb.pack(fill='x')
 
         row = self._reg(tk.Frame(inner), 'surface')
         row.pack(anchor='w', padx=(px(24), 0), pady=(px(6), 0))
         vcmd = (self.register(stoptimer.is_time_input_allowed), '%P')
         self._stop_hour_sp = self._time_spinbox(row, self._stop_hour, 23, vcmd)
-        self._stop_hour_sp.pack(side='left', ipady=px(4))
+        self._stop_hour_sp.pack(side='left')
         colon = self._reg(tk.Label(row, text=':', font=self._font(FONT_BODY)), 'text_surface')
         colon.pack(side='left', padx=px(4))
         self._stop_min_sp = self._time_spinbox(row, self._stop_min, 59, vcmd)
-        self._stop_min_sp.pack(side='left', ipady=px(4))
+        self._stop_min_sp.pack(side='left')
 
         # 下の段: バージョン (左) と設定ボタン (右)
         bottom = self._reg(tk.Frame(outer), 'bg')
@@ -493,20 +487,13 @@ class App(tk.Tk):
                         'muted_bg')
         ver.pack(side='left', anchor='s')
         self._settings_btn = self._button(bottom, '設定', self._open_settings)
-        self._settings_btn.box.pack(side='right')
+        self._settings_btn.pack(side='right')
 
-    def _time_spinbox(self, parent, var: tk.StringVar, maxval: int, vcmd) -> tk.Spinbox:
-        sp = tk.Spinbox(
-            parent, from_=0, to=maxval, increment=1, wrap=True, format='%02.0f',
-            textvariable=var, width=3, justify='center',
-            font=self._font(FONT_BODY), relief='flat', bd=0,
-            highlightthickness=1, validate='key', validatecommand=vcmd,
-            command=self._commit_time)
-        sp._invalid = False
-        # 入力中は整形しない。確定 (フォーカスが外れた・Enter) で丸めて2桁にして保存する
-        sp.bind('<FocusOut>', lambda _: self._commit_time())
-        sp.bind('<Return>', lambda _: self._commit_time())
-        return self._reg(sp, 'spin')
+    def _time_spinbox(self, parent, var: tk.StringVar, maxval: int, vcmd) -> widgets.TimeField:
+        # 入力中は整形しない。確定 (フォーカスが外れた・Enter・矢印) で2桁にして保存する
+        field = widgets.TimeField(parent, var, maxval, vcmd, self._commit_time,
+                                  self._font(FONT_BODY), self._scale)
+        return self._reg(field, 'field')
 
     def _init_vars(self) -> None:
         """画面と設定ウィンドウで使う変数。ウィンドウの開閉と関係なく生き続ける。"""
@@ -568,16 +555,16 @@ class App(tk.Tk):
             h = self._reg(tk.Label(parent, text=title, font=self._font(FONT_HEADING, bold=True)),
                           'heading')
             h.pack(anchor='w', pady=(0 if first else px(12), px(4)))
-            card = self._reg(tk.Frame(parent, highlightthickness=1, bd=0), 'card')
+            card = self._round_card(parent)
             card.pack(fill='x')
             inner = self._reg(tk.Frame(card), 'surface')
             inner.pack(fill='x', padx=px(12), pady=px(8))
             return inner
 
         def check(parent, var, text, cmd, enabled=True) -> tk.Checkbutton:
-            cb = self._reg(tk.Checkbutton(
-                parent, variable=var, text=text, font=self._font(FONT_BODY),
-                command=cmd, anchor='w', highlightthickness=1, takefocus=1), 'check')
+            cb = self._indicator(
+                parent, tk.Checkbutton, variable=var, text=text,
+                font=self._font(FONT_BODY), command=cmd, anchor='w')
             if not enabled:
                 cb.configure(state='disabled')
             cb.pack(fill='x', pady=px(2))
@@ -609,8 +596,9 @@ class App(tk.Tk):
         row = self._reg(tk.Frame(s), 'surface')
         row.pack(fill='x', pady=(px(6), px(2)))
         self._update_btn = self._button(row, '今すぐ確認',
-                                        lambda: self._check_for_updates(force=True))
-        self._update_btn.box.pack(side='left')
+                                        lambda: self._check_for_updates(force=True),
+                                        on_surface=True)
+        self._update_btn.pack(side='left')
         self._update_lbl = self._reg(
             tk.Label(row, text=self._update_label_text, font=self._font(FONT_SMALL),
                      anchor='w'), 'muted_surface')
@@ -627,10 +615,10 @@ class App(tk.Tk):
         lbl = self._reg(tk.Label(row, text='テーマ', font=self._font(FONT_BODY)), 'text_surface')
         lbl.pack(side='left', padx=(0, px(12)))
         for value, text in (('system', 'Windows に合わせる'), ('light', 'ライト'), ('dark', 'ダーク')):
-            rb = self._reg(tk.Radiobutton(
-                row, variable=self._theme_var, value=value, text=text,
-                font=self._font(FONT_BODY), highlightthickness=1, takefocus=1,
-                command=lambda: self._set_theme_choice(self._theme_var.get())), 'radio')
+            rb = self._indicator(
+                row, tk.Radiobutton, variable=self._theme_var, value=value, text=text,
+                font=self._font(FONT_BODY),
+                command=lambda: self._set_theme_choice(self._theme_var.get()))
             rb.pack(side='left', padx=(0, px(8)))
 
         sep = self._reg(tk.Frame(outer, height=1), 'sep')
@@ -638,12 +626,12 @@ class App(tk.Tk):
 
         buttons = self._reg(tk.Frame(outer), 'bg')
         buttons.pack(fill='x')
-        self._button(buttons, 'データフォルダを開く', self._open_data_dir).box.pack(side='left')
-        self._button(buttons, '更新の記録を開く', self._open_update_log).box.pack(
+        self._button(buttons, 'データフォルダを開く', self._open_data_dir).pack(side='left')
+        self._button(buttons, '更新の記録を開く', self._open_update_log).pack(
             side='left', padx=(px(8), 0))
-        self._button(buttons, '使い方を開く', self._open_readme).box.pack(
+        self._button(buttons, '使い方を開く', self._open_readme).pack(
             side='left', padx=(px(8), 0))
-        self._button(buttons, '閉じる', self._close_settings_window).box.pack(side='right')
+        self._button(buttons, '閉じる', self._close_settings_window).pack(side='right')
 
         self._refresh_update_controls()
 
@@ -730,8 +718,7 @@ class App(tk.Tk):
         elif role == 'surface':
             w.configure(bg=t['SURFACE'])
         elif role == 'card':
-            w.configure(bg=t['SURFACE'], highlightbackground=t['BORDER'],
-                        highlightcolor=t['BORDER'])
+            w.set_colors(t['BG'], t['SURFACE'], t['BORDER'])
         elif role == 'sep':
             w.configure(bg=t['BORDER'])
         elif role == 'heading':
@@ -744,23 +731,25 @@ class App(tk.Tk):
             w.configure(bg=t['SURFACE'], fg=t['MUTED'])
         elif role == 'state':
             w.configure(bg=t['BG'])
-        elif role in ('check', 'radio'):
-            w.configure(bg=t['SURFACE'], fg=t['TEXT'], selectcolor=t['ENTRY_BG'],
-                        activebackground=t['SURFACE'], activeforeground=t['TEXT'],
-                        disabledforeground=t['DISABLED'],
-                        highlightbackground=t['SURFACE'], highlightcolor=t['FOCUS'])
-        elif role == 'button':
-            w.configure(bg=t['BTN_BG'], fg=t['TEXT'], activebackground=t['BTN_HOVER'],
+        elif role == 'check':
+            colors = {'surface': t['SURFACE'], 'box': t['ENTRY_BG'],
+                      'border': t['BTN_BORDER'], 'mark': t['TEXT'], 'focus': t['FOCUS']}
+            if str(w.cget('state')) == 'disabled':
+                colors.update(border=t['DISABLED'], mark=t['DISABLED'])
+            off, on = (widgets.indicator_image(w, self._scale, checked, w._focused,
+                                               colors, w._radio)
+                       for checked in (False, True))
+            w._images = (off, on)
+            w.configure(image=off, selectimage=on, bg=t['SURFACE'], fg=t['TEXT'],
+                        selectcolor=t['SURFACE'], activebackground=t['SURFACE'],
                         activeforeground=t['TEXT'], disabledforeground=t['DISABLED'])
-        elif role == 'btn_border':
-            w.configure(bg=t['FOCUS' if getattr(w, '_focused', False) else 'BTN_BORDER'])
-        elif role == 'spin':
-            bg = t['WARN_BG'] if getattr(w, '_invalid', False) else t['ENTRY_BG']
-            w.configure(bg=bg, fg=t['TEXT'], buttonbackground=t['BTN_BG'],
-                        insertbackground=t['TEXT'], disabledbackground=t['SURFACE'],
-                        disabledforeground=t['DISABLED'], readonlybackground=t['SURFACE'],
-                        highlightbackground=t['BORDER'], highlightcolor=t['ACCENT'],
-                        selectbackground=t['TOGGLE_ON'], selectforeground='#FFFFFF')
+        elif role == 'button':
+            outer = t['SURFACE'] if w._on_surface else t['BG']
+            w.set_colors(outer, t['BTN_BG'], t['BTN_HOVER'], t['BTN_BORDER'],
+                         t['TEXT'], t['DISABLED'], t['FOCUS'])
+        elif role == 'field':
+            w.set_field_colors(t['SURFACE'], t['ENTRY_BG'], t['WARN_BG'], t['BTN_BORDER'],
+                               t['ACCENT'], t['TEXT'], t['DISABLED'], t['TOGGLE_ON'])
         elif role == 'toggle':
             w.set_colors(t['BG'], t['TOGGLE_ON'], t['TOGGLE_OFF'], t['FOCUS'])
 
@@ -863,9 +852,8 @@ class App(tk.Tk):
             if sp is None:
                 continue
             invalid = not stoptimer.time_field_valid(var.get(), maxval)
-            if sp._invalid != invalid:
-                sp._invalid = invalid
-                self._style(sp, 'spin', self._t())
+            if sp.invalid != invalid:
+                sp.set_invalid(invalid)
         self._cancel_time_apply()
         if not self._loading and not self._closing and hasattr(self, '_stop_min_sp'):
             self._time_notice = None
@@ -892,13 +880,13 @@ class App(tk.Tk):
 
     def _on_click_outside(self, event: tk.Event) -> None:
         """時刻欄の外をクリックしたら、入力を確定する。"""
-        if isinstance(event.widget, tk.Spinbox):
+        if isinstance(event.widget, tk.Entry) or getattr(event.widget, 'is_time_arrows', False):
             return
         try:
             focused = self.focus_get()
         except (KeyError, tk.TclError):
             return
-        if isinstance(focused, tk.Spinbox):
+        if isinstance(focused, tk.Entry):
             self.focus_set()
             self._commit_time()
 
@@ -934,9 +922,9 @@ class App(tk.Tk):
         self._save()
 
     def _update_time_fields_state(self) -> None:
-        state = 'normal' if self._stop_timer_enabled.get() else 'disabled'
+        enabled = bool(self._stop_timer_enabled.get())
         for sp in (self._stop_hour_sp, self._stop_min_sp):
-            sp.configure(state=state)
+            sp.set_enabled(enabled)
 
     def _calc_stop_target(self) -> datetime.datetime:
         return stoptimer.calc_stop_target(
@@ -1233,10 +1221,7 @@ class App(tk.Tk):
         if btn is None or not self._alive(btn):
             return
         busy = self._update_busy or self._update_ready is not None
-        btn.configure(state='disabled' if busy else 'normal',
-                      cursor='arrow' if busy else 'hand2')
-        if busy:
-            btn.configure(bg=self._t()['BTN_BG'])
+        btn.set_enabled(not busy)
 
     def _on_update_state(self, state: str, info: dict) -> None:
         latest = info.get('latest') or ''

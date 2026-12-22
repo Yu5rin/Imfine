@@ -49,7 +49,10 @@ typography:
     fontSize: "18px"
     fontWeight: 700
 rounded:
-  none: "0px"
+  check: "5px"
+  field: "12px"
+  card: "12px"
+  pill: "999px"
   switch: "32px"
 spacing:
   hair: "2px"
@@ -71,13 +74,13 @@ components:
     backgroundColor: "{colors.button-bg}"
     textColor: "{colors.text}"
     typography: "{typography.small}"
-    rounded: "{rounded.none}"
-    padding: "3px 12px"
+    rounded: "{rounded.pill}"
+    padding: "5px 14px"
   button-hover:
     backgroundColor: "{colors.button-hover}"
   card:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.none}"
+    rounded: "{rounded.card}"
     padding: "10px 12px"
 ---
 
@@ -94,6 +97,7 @@ components:
 **Key Characteristics:**
 
 - 大きなスイッチが最上部にある
+- スイッチに合わせて、部品の角を丸くする
 - 色は無彩色と、ON を表す緑だけ
 - まとまりは面の色と 1px の枠線で区切る
 - ライトとダークの2つの配色
@@ -151,8 +155,9 @@ components:
 
 ## Shapes
 
-丸いのはスイッチ (全体が丸端、つまみは円) とトレイアイコンだけ。カード、ボタン、入力欄は
-角のまま。
+スイッチの丸みを全体の基準にし、角ばった形を使わない。ボタンは丸端 (スイッチと同じ形)、
+カードと入力欄は半径 12px、チェックボックスは角丸の四角、ラジオボタンは円。
+区切り線と 1px の枠線は使ってよい。
 
 ## Components
 
@@ -164,17 +169,23 @@ components:
 
 ### ボタン
 
-灰の地に 1px の枠。内側の余白は縦 3px、横 12px。ホバーで地が一段濃くなり、キーボードで
-選ぶと枠が濃い色になる。押せないときは文字が薄くなる。
+丸端で、灰の地に 1px の枠。内側の余白は縦 5px、横 14px。ホバーで地が一段濃くなり、
+キーボードで選ぶと枠が濃い色の 2px になる。押せないときは文字が薄くなる。
 
 ### カード
 
-面の色に 1px の枠、角は丸めない。内側の余白は 10px 12px (設定ウィンドウは 8px 12px)。
+面の色に 1px の枠、半径 12px。内側の余白は 10px 12px (設定ウィンドウは 8px 12px)。
 
-### 入力欄・チェックボックス
+### 入力欄
 
-OS の標準部品に配色だけを当てる。時刻の欄は上下の矢印付きで、正しくない値のときは地が
-`warn-bg` になる。
+半径 12px の枠に、数値と上下の山形の矢印を並べる。選んでいる間は枠が緑になる。
+正しくない値のときは地が `warn-bg` になる。矢印は長押しで繰り返し、ホイールと
+上下キーでも増減する。
+
+### チェックボックス・ラジオボタン
+
+角丸の四角と円。入っている状態は本文の色で塗る (緑は使わない)。キーボードで選ぶと
+外側に輪が出る。
 
 ### アイコン
 
@@ -194,3 +205,4 @@ ON は緑の丸に白いチェック、OFF は灰の丸に白い一時停止。�
 
 - **Don't** グラデーション、光る効果、大きな動きなどの派手な装飾を使う。
 - **Don't** 強調色を増やす。
+- **Don't** 角ばった部品 (標準の四角いボタンや入力欄) を置く。
