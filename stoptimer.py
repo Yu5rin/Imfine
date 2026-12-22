@@ -77,6 +77,20 @@ def stopped_note(target: datetime.datetime) -> str:
     return f'{target:%H:%M} に自動で OFF にしました'
 
 
+def off_note(target: datetime.datetime | None, now: datetime.datetime) -> str:
+    """OFF の間に出す、ON にした後どうなるか。"""
+    if target is None:
+        return 'OFF にするまで ON が続きます'
+    return f'ON にすると{_day_prefix(target, now)}{target:%H:%M} に自動で OFF'
+
+
+def update_line(update_note: str, stop_label: str | None) -> str:
+    """更新の状態。停止予定があるときは、隠れないように併せて出す。"""
+    if not stop_label:
+        return update_note
+    return f'更新中…（{stop_label}）'
+
+
 def tray_stop_label(target: datetime.datetime | None, now: datetime.datetime,
                     hour: int, minute: int) -> str:
     """トレイメニューの情報行。ON の間は目標時刻 (明日も含む)、OFF なら設定した時刻。"""

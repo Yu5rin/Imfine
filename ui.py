@@ -24,7 +24,7 @@ from theme import THEMES
 from titlebar import TitleBarThemeHelper
 
 
-VERSION = '1.17.0'
+VERSION = '1.17.1'
 
 APP_NAME = "I'm fine"
 
@@ -454,6 +454,7 @@ class App(tk.Tk):
         self._state_lbl = self._reg(
             tk.Label(outer, text='', font=self._font(FONT_STATUS, bold=True)), 'state')
         self._state_lbl.pack(pady=(px(8), 0))
+        self._state_lbl.bind('<Button-1>', self._on_state_click)
 
         # 補足 (いつ自動で OFF にするか、など)。文言が変わっても高さがずれないよう1行に固定する
         self._note_lbl = self._reg(
@@ -562,11 +563,11 @@ class App(tk.Tk):
         outer = self._reg(tk.Frame(win), 'bg')
         outer.pack(fill='both', expand=True, padx=px(16), pady=px(16))
 
-        def section(title: str, first: bool = False) -> tk.Frame:
-            h = self._reg(tk.Label(outer, text=title, font=self._font(FONT_HEADING, bold=True)),
+        def section(parent, title: str, first: bool = False) -> tk.Frame:
+            h = self._reg(tk.Label(parent, text=title, font=self._font(FONT_HEADING, bold=True)),
                           'heading')
             h.pack(anchor='w', pady=(0 if first else px(12), px(4)))
-            card = self._reg(tk.Frame(outer, highlightthickness=1, bd=0), 'card')
+            card = self._reg(tk.Frame(parent, highlightthickness=1, bd=0), 'card')
             card.pack(fill='x')
             inner = self._reg(tk.Frame(card), 'surface')
             inner.pack(fill='x', padx=px(12), pady=px(8))
@@ -583,25 +584,31 @@ class App(tk.Tk):
 
         about = self._reg(tk.Label(
             outer, font=self._font(FONT_SMALL), justify='left', anchor='w',
-            wraplength=px(400),
-            text='ON の間は、モニターのスリープと\n'
-                 'Teams の「退席中」表示を防ぎます。\n'
-                 '30秒ごとに F15 キーとマウスの 1px の移動を送るため、\n'
+            text='ON の間は、モニターのスリープと Teams の「退席中」表示を防ぎます。\n'
+                 '30秒ごとに F15 キーとマウスの 1px の移動を送るため、'
                  '会社の PC では監視の対象になることがあります。'), 'muted_bg')
-        about.pack(fill='x', pady=(0, px(10)))
+        about.pack(fill='x', pady=(0, px(12)))
 
-        s = section('起動', first=True)
+        # 低い画面でも収まるように2列にする
+        columns = self._reg(tk.Frame(outer), 'bg')
+        columns.pack(fill='both', expand=True)
+        left = self._reg(tk.Frame(columns), 'bg')
+        left.pack(side='left', anchor='n', fill='x', expand=True)
+        right = self._reg(tk.Frame(columns), 'bg')
+        right.pack(side='left', anchor='n', fill='x', expand=True, padx=(px(16), 0))
+
+        s = section(left, '起動', first=True)
         check(s, self._startup, f'Windows の起動時に {APP_NAME} を起動する',
               self._on_startup_toggle, enabled=(sys.platform == 'win32'))
         check(s, self._auto_on, f'{APP_NAME} の起動時に自動で ON にする', self._save)
         check(s, self._start_in_tray, '起動時はウィンドウを出さずタスクトレイに格納する', self._save)
 
-        s = section('タスクトレイ')
+        s = section(left, 'タスクトレイ')
         check(s, self._minimize_to_tray, '最小化したらタスクトレイに格納する', self._save)
         check(s, self._close_to_tray, '閉じる（×）でタスクトレイに格納する', self._save)
         check(s, self._notify_toggle, 'ON/OFF を切り替えたとき通知する', self._save)
 
-        s = section('表示')
+        s = section(right, '表示', first=True)
         row = self._reg(tk.Frame(s), 'surface')
         row.pack(fill='x', pady=px(2))
         lbl = self._reg(tk.Label(row, text='テーマ', font=self._font(FONT_BODY)), 'text_surface')
@@ -613,7 +620,7 @@ class App(tk.Tk):
                 command=lambda: self._set_theme_choice(self._theme_var.get())), 'radio')
             rb.pack(side='left', padx=(0, px(8)))
 
-        s = section('更新')
+        s = section(right, '更新')
         check(s, self._auto_update_enabled, '自動で更新する', self._save)
         row = self._reg(tk.Frame(s), 'surface')
         row.pack(fill='x', pady=(px(6), px(2)))
@@ -626,19 +633,14 @@ class App(tk.Tk):
         self._update_lbl.pack(side='left', padx=(px(8), 0), fill='x', expand=True)
 
         sep = self._reg(tk.Frame(outer, height=1), 'sep')
-        sep.pack(fill='x', pady=(px(16), px(12)))
-
-        info = self._reg(tk.Frame(outer), 'bg')
-        info.pack(fill='x')
-        ver = self._reg(tk.Label(info, text=f'{APP_NAME}  v{VERSION}',
-                                 font=self._font(FONT_SMALL)), 'muted_bg')
-        ver.pack(side='left')
-        self._button(info, '使い方を開く', self._open_readme).box.pack(side='right')
+        sep.pack(fill='x', pady=(px(12), px(12)))
 
         buttons = self._reg(tk.Frame(outer), 'bg')
-        buttons.pack(fill='x', pady=(px(8), 0))
+        buttons.pack(fill='x')
         self._button(buttons, 'データフォルダを開く', self._open_data_dir).box.pack(side='left')
         self._button(buttons, '更新の記録を開く', self._open_update_log).box.pack(
+            side='left', padx=(px(8), 0))
+        self._button(buttons, '使い方を開く', self._open_readme).box.pack(
             side='left', padx=(px(8), 0))
         self._button(buttons, '閉じる', self._close_settings_window).box.pack(side='right')
 
@@ -944,6 +946,11 @@ class App(tk.Tk):
 
     # ── ON / OFF ──────────────────────────────────────────────────────────
 
+    def _on_state_click(self, _event=None) -> None:
+        """OFF のときの案内文は、スイッチと同じく押すと ON になる。"""
+        if not self._running():
+            self._toggle_sw._click()
+
     def _on_toggle(self, on: bool) -> None:
         if on:
             self._start(notify=True)
@@ -992,19 +999,25 @@ class App(tk.Tk):
     # ── 表示の更新 ────────────────────────────────────────────────────────
 
     def _note_text(self, now: datetime.datetime) -> str:
-        if self._update_note:
-            return self._update_note
         if self._time_notice is not None and time.monotonic() < self._time_notice[1]:
             return self._time_notice[0]
         if self._timer_active() and self._time_invalid():
             return '時刻は 0〜23 時、0〜59 分で入力してください'
-        if self._running():
-            if self._timer_active() and self._stop_target is not None:
+        running = self._running()
+        stop_label = None
+        if running and self._timer_active() and self._stop_target is not None:
+            stop_label = stoptimer.tray_stop_label(
+                self._stop_target, now, self._committed_hour(), self._committed_min())
+        if self._update_note:
+            return stoptimer.update_line(self._update_note, stop_label)
+        if running:
+            if stop_label is not None:
                 return stoptimer.stop_note(self._stop_target, now)
             return 'クリックで OFF にします'
         if self._auto_stopped_at is not None:
             return stoptimer.stopped_note(self._auto_stopped_at)
-        return ''
+        target = self._calc_stop_target() if self._timer_active() else None
+        return stoptimer.off_note(target, now)
 
     def _tray_state(self) -> tuple:
         running = self._running()
@@ -1041,6 +1054,9 @@ class App(tk.Tk):
         if self._state_lbl.cget('text') != text:
             self._state_lbl.configure(text=text)
         self._style_state_label()
+        cursor = '' if self._running() else 'hand2'
+        if str(self._state_lbl.cget('cursor')) != cursor:
+            self._state_lbl.configure(cursor=cursor)
         self._update_window_icon()
         note = self._note_text(now)
         if self._note_lbl.cget('text') != note:

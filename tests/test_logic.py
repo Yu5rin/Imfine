@@ -266,5 +266,21 @@ class AppLogTests(unittest.TestCase):
         self.assertIn('RuntimeError: スレッドで失敗', text)
 
 
+class NoteLineTest(unittest.TestCase):
+    """OFF のときと更新中の補足行。"""
+
+    def test_OFFのときは次の停止時刻を出す(self):
+        now = datetime.datetime(2026, 1, 1, 18, 0)
+        target = stoptimer.calc_stop_target(now, 17, 0)
+        self.assertEqual(stoptimer.off_note(target, now), 'ON にすると明日 17:00 に自動で OFF')
+        self.assertEqual(stoptimer.off_note(None, now), 'OFF にするまで ON が続きます')
+
+    def test_更新中も停止予定を隠さない(self):
+        self.assertEqual(stoptimer.update_line('更新をダウンロード中…', None),
+                         '更新をダウンロード中…')
+        self.assertEqual(stoptimer.update_line('更新をダウンロード中…', '17:00 に自動で OFF'),
+                         '更新中…（17:00 に自動で OFF）')
+
+
 if __name__ == '__main__':
     unittest.main()
