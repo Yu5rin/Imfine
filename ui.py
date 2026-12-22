@@ -584,7 +584,8 @@ class App(tk.Tk):
         about = self._reg(tk.Label(
             outer, font=self._font(FONT_SMALL), justify='left', anchor='w',
             wraplength=px(400),
-            text='ON の間は、モニターのスリープと Teams の「退席中」表示を防ぎます。\n'
+            text='ON の間は、モニターのスリープと\n'
+                 'Teams の「退席中」表示を防ぎます。\n'
                  '30秒ごとに F15 キーとマウスの 1px の移動を送るため、\n'
                  '会社の PC では監視の対象になることがあります。'), 'muted_bg')
         about.pack(fill='x', pady=(0, px(10)))
