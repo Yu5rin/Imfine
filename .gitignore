@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 data/
 version_info.txt
+.claude/settings.local.json
