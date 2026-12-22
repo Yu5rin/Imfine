@@ -10,6 +10,7 @@ import sys
 #   TEXT      本文
 #   MUTED     補助の文字 (補足・見出し・バージョン)
 #   BORDER    カードの枠線・区切り線
+#   BTN_BORDER ボタンの枠線 (背景とのコントラスト比 3:1 以上)
 #   ACCENT    ON を表す色 (状態表示の「ON」の文字色)
 #   OFF       OFF を表す色
 #   WARN_BG   入力が正しくない欄の背景
@@ -27,6 +28,7 @@ THEMES: dict = {
         'ENTRY_BG':   '#FFFFFF',
         'BTN_BG':     '#E6E6E6',
         'BTN_HOVER':  '#D9D9D9',
+        'BTN_BORDER': '#8A8A8A',
         'DISABLED':   '#9E9E9E',
         'FOCUS':      '#1B1B1B',
         'TOGGLE_ON':  '#2E7D32',
@@ -47,6 +49,7 @@ THEMES: dict = {
         'ENTRY_BG':   '#202020',
         'BTN_BG':     '#3A3A3A',
         'BTN_HOVER':  '#474747',
+        'BTN_BORDER': '#767676',
         'DISABLED':   '#6E6E6E',
         'FOCUS':      '#F2F2F2',
         # #43A047 は白い文字とのコントラスト比が 3.3:1 しかないため、

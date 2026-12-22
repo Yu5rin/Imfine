@@ -6,6 +6,7 @@ import sys
 import time
 import tkinter as tk
 import tkinter.font as tkfont
+import webbrowser
 from tkinter import messagebox
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
@@ -23,7 +24,7 @@ from theme import THEMES
 from titlebar import TitleBarThemeHelper
 
 
-VERSION = '1.16.0'
+VERSION = '1.17.0'
 
 APP_NAME = "I'm fine"
 
@@ -42,7 +43,16 @@ SYSTEM_THEME_POLL_SEC = 3
 # トレイ・更新・二重起動の合図を取り出す間隔 (ミリ秒)
 PUMP_MS = 100
 
-TRAY_HINT = 'タスクトレイで動作しています。アイコンを右クリックするとメニューが開きます'
+TRAY_HINT = ('タスクトレイで動作しています。アイコンのクリックで ON/OFF、'
+             'ダブルクリックでウィンドウ、右クリックでメニューです')
+
+# 停止時刻を打ち込んでから反映するまでの待ち時間 (ミリ秒)
+TIME_APPLY_MS = 1200
+
+# 打ち込んだ時刻が範囲外で、元の値に戻したことを知らせる時間 (秒)
+TIME_NOTICE_SEC = 5
+
+README_URL = 'https://github.com/Yu5rin/Imfine#readme'
 
 
 def _res(name: str) -> str:
@@ -256,16 +266,16 @@ class App(tk.Tk):
         self._ff = _pick_font_family(self)
         self.title(APP_NAME)
         self.resizable(False, False)
-        try:
-            self.iconbitmap(_res('icon.ico'))
-        except Exception:
-            pass
-        try:
-            img = tk.PhotoImage(file=_res('icon.png'), master=self)
-            self.iconphoto(True, img)
-            self._icon_img = img
-        except Exception:
-            pass
+        # ウィンドウとタスクバーの絵。トレイと同じく ON/OFF で切り替える
+        self._icons: dict = {}
+        for on, name in ((True, 'icon.png'), (False, 'icon_off.png')):
+            try:
+                self._icons[on] = tk.PhotoImage(file=_res(name), master=self)
+            except Exception:
+                pass
+        self._icon_shown: bool | None = None
+        self._time_apply_id: str | None = None
+        self._time_notice: tuple | None = None  # (文言, 消す時刻)
 
         self._closing = False
         self._loading = False
@@ -325,6 +335,7 @@ class App(tk.Tk):
 
         self.protocol('WM_DELETE_WINDOW', self._on_close)
         self.bind('<Unmap>', self._on_unmap)
+        self.bind('<Button-1>', self._on_click_outside, add='+')
 
         # トレイアイコンは起動から終了まで出したままにする
         self._tray = tray.Tray(self._post_tray, VERSION, _load_tray_image)
@@ -394,13 +405,27 @@ class App(tk.Tk):
         finally:
             self._modal -= 1
 
-    def _button(self, parent, text: str, command, on_surface: bool = False) -> tk.Button:
-        """平らなボタン (背景色だけで、ホバーで色が変わる)。"""
-        b = tk.Button(parent, text=text, command=command,
+    def _button(self, parent, text: str, command) -> tk.Button:
+        """枠線の付いた平らなボタン。配置には戻り値の .box を使う。
+
+        Windows の tk.Button は枠の色を指定できないため、1px の Frame で囲む。
+        """
+        box = self._reg(tk.Frame(parent, bd=0), 'btn_border')
+        b = tk.Button(box, text=text, command=command,
                       font=self._font(FONT_SMALL), relief='flat', bd=0,
-                      padx=self._px(12), pady=self._px(4), cursor='hand2',
-                      highlightthickness=1, takefocus=1)
-        b._on_surface = on_surface
+                      padx=self._px(12), pady=self._px(3), cursor='hand2',
+                      highlightthickness=0, takefocus=1)
+        b.pack(padx=1, pady=1)
+        b.box = box
+        box._focused = False
+
+        def focus(on):
+            box._focused = on
+            box.configure(bg=self._t()['FOCUS' if on else 'BTN_BORDER'])
+
+        b.bind('<FocusIn>', lambda _: focus(True))
+        b.bind('<FocusOut>', lambda _: focus(False))
+        b.bind('<Return>', lambda _: b.invoke())
 
         def enter(_):
             if str(b['state']) != 'disabled':
@@ -427,7 +452,7 @@ class App(tk.Tk):
 
         # 状態 (ON/OFF と経過時間)
         self._state_lbl = self._reg(
-            tk.Label(outer, text='OFF', font=self._font(FONT_STATUS, bold=True)), 'state')
+            tk.Label(outer, text='', font=self._font(FONT_STATUS, bold=True)), 'state')
         self._state_lbl.pack(pady=(px(8), 0))
 
         # 補足 (いつ自動で OFF にするか、など)。文言が変わっても高さがずれないよう1行に固定する
@@ -453,11 +478,11 @@ class App(tk.Tk):
         row.pack(anchor='w', padx=(px(24), 0), pady=(px(6), 0))
         vcmd = (self.register(stoptimer.is_time_input_allowed), '%P')
         self._stop_hour_sp = self._time_spinbox(row, self._stop_hour, 23, vcmd)
-        self._stop_hour_sp.pack(side='left')
+        self._stop_hour_sp.pack(side='left', ipady=px(4))
         colon = self._reg(tk.Label(row, text=':', font=self._font(FONT_BODY)), 'text_surface')
         colon.pack(side='left', padx=px(4))
         self._stop_min_sp = self._time_spinbox(row, self._stop_min, 59, vcmd)
-        self._stop_min_sp.pack(side='left')
+        self._stop_min_sp.pack(side='left', ipady=px(4))
 
         # 下の段: バージョン (左) と設定ボタン (右)
         bottom = self._reg(tk.Frame(outer), 'bg')
@@ -466,7 +491,7 @@ class App(tk.Tk):
                         'muted_bg')
         ver.pack(side='left', anchor='s')
         self._settings_btn = self._button(bottom, '設定', self._open_settings)
-        self._settings_btn.pack(side='right')
+        self._settings_btn.box.pack(side='right')
 
     def _time_spinbox(self, parent, var: tk.StringVar, maxval: int, vcmd) -> tk.Spinbox:
         sp = tk.Spinbox(
@@ -518,10 +543,9 @@ class App(tk.Tk):
         # 設定ウィンドウまで表示されなくなるため、メインが見えているときだけにする
         if self._main_visible():
             win.transient(self)
-        try:
-            win.iconbitmap(_res('icon.ico'))
-        except Exception:
-            pass
+        icon = self._icons.get(self._running())
+        if icon is not None:
+            win.iconphoto(False, icon)
 
         self._build_settings_content(win)
         win.protocol('WM_DELETE_WINDOW', self._close_settings_window)
@@ -557,6 +581,14 @@ class App(tk.Tk):
             cb.pack(fill='x', pady=px(2))
             return cb
 
+        about = self._reg(tk.Label(
+            outer, font=self._font(FONT_SMALL), justify='left', anchor='w',
+            wraplength=px(400),
+            text='ON の間は、モニターのスリープと Teams の「退席中」表示を防ぎます。\n'
+                 '30秒ごとに F15 キーとマウスの 1px の移動を送るため、\n'
+                 '会社の PC では監視の対象になることがあります。'), 'muted_bg')
+        about.pack(fill='x', pady=(0, px(10)))
+
         s = section('起動', first=True)
         check(s, self._startup, f'Windows の起動時に {APP_NAME} を起動する',
               self._on_startup_toggle, enabled=(sys.platform == 'win32'))
@@ -585,9 +617,8 @@ class App(tk.Tk):
         row = self._reg(tk.Frame(s), 'surface')
         row.pack(fill='x', pady=(px(6), px(2)))
         self._update_btn = self._button(row, '今すぐ確認',
-                                        lambda: self._check_for_updates(force=True),
-                                        on_surface=True)
-        self._update_btn.pack(side='left')
+                                        lambda: self._check_for_updates(force=True))
+        self._update_btn.box.pack(side='left')
         self._update_lbl = self._reg(
             tk.Label(row, text=self._update_label_text, font=self._font(FONT_SMALL),
                      anchor='w'), 'muted_surface')
@@ -596,16 +627,19 @@ class App(tk.Tk):
         sep = self._reg(tk.Frame(outer, height=1), 'sep')
         sep.pack(fill='x', pady=(px(16), px(12)))
 
-        ver = self._reg(tk.Label(outer, text=f'{APP_NAME}  v{VERSION}',
+        info = self._reg(tk.Frame(outer), 'bg')
+        info.pack(fill='x')
+        ver = self._reg(tk.Label(info, text=f'{APP_NAME}  v{VERSION}',
                                  font=self._font(FONT_SMALL)), 'muted_bg')
-        ver.pack(anchor='w')
+        ver.pack(side='left')
+        self._button(info, '使い方を開く', self._open_readme).box.pack(side='right')
 
         buttons = self._reg(tk.Frame(outer), 'bg')
         buttons.pack(fill='x', pady=(px(8), 0))
-        self._button(buttons, 'データフォルダを開く', self._open_data_dir).pack(side='left')
-        self._button(buttons, '更新の記録を開く', self._open_update_log).pack(
+        self._button(buttons, 'データフォルダを開く', self._open_data_dir).box.pack(side='left')
+        self._button(buttons, '更新の記録を開く', self._open_update_log).box.pack(
             side='left', padx=(px(8), 0))
-        self._button(buttons, '閉じる', self._close_settings_window).pack(side='right')
+        self._button(buttons, '閉じる', self._close_settings_window).box.pack(side='right')
 
         self._refresh_update_controls()
 
@@ -646,6 +680,12 @@ class App(tk.Tk):
 
     def _open_data_dir(self) -> None:
         _open_path(str(settings.data_dir()))
+
+    def _open_readme(self) -> None:
+        try:
+            webbrowser.open(README_URL)
+        except Exception:
+            applog.log_exception(*sys.exc_info(), where='使い方を開く')
 
     def _open_update_log(self) -> None:
         path = os.path.join(str(settings.data_dir()), 'update.log')
@@ -706,10 +746,10 @@ class App(tk.Tk):
                         disabledforeground=t['DISABLED'],
                         highlightbackground=t['SURFACE'], highlightcolor=t['FOCUS'])
         elif role == 'button':
-            parent_bg = t['SURFACE'] if getattr(w, '_on_surface', False) else t['BG']
             w.configure(bg=t['BTN_BG'], fg=t['TEXT'], activebackground=t['BTN_HOVER'],
-                        activeforeground=t['TEXT'], disabledforeground=t['DISABLED'],
-                        highlightbackground=parent_bg, highlightcolor=t['FOCUS'])
+                        activeforeground=t['TEXT'], disabledforeground=t['DISABLED'])
+        elif role == 'btn_border':
+            w.configure(bg=t['FOCUS' if getattr(w, '_focused', False) else 'BTN_BORDER'])
         elif role == 'spin':
             bg = t['WARN_BG'] if getattr(w, '_invalid', False) else t['ENTRY_BG']
             w.configure(bg=bg, fg=t['TEXT'], buttonbackground=t['BTN_BG'],
@@ -795,13 +835,18 @@ class App(tk.Tk):
 
     # ── 停止時刻 ──────────────────────────────────────────────────────────
 
+    def _committed(self, var: tk.StringVar, maxval: int, key: str, default: int) -> int:
+        # 空欄や範囲外は、直前に保存した値として扱う (勝手に別の時刻にしない)
+        text = var.get()
+        if not stoptimer.time_field_valid(text, maxval):
+            text = ''
+        return int(stoptimer.normalize_time_field(text, maxval, self._cfg.get(key, default)))
+
     def _committed_hour(self) -> int:
-        return int(stoptimer.normalize_time_field(
-            self._stop_hour.get(), 23, self._cfg.get('stop_hour', 17)))
+        return self._committed(self._stop_hour, 23, 'stop_hour', 17)
 
     def _committed_min(self) -> int:
-        return int(stoptimer.normalize_time_field(
-            self._stop_min.get(), 59, self._cfg.get('stop_min', 0)))
+        return self._committed(self._stop_min, 59, 'stop_min', 0)
 
     def _time_invalid(self) -> bool:
         return not (stoptimer.time_field_valid(self._stop_hour.get(), 23)
@@ -817,13 +862,50 @@ class App(tk.Tk):
             if sp._invalid != invalid:
                 sp._invalid = invalid
                 self._style(sp, 'spin', self._t())
+        self._cancel_time_apply()
+        if not self._loading and not self._closing and hasattr(self, '_stop_min_sp'):
+            self._time_notice = None
+            self._time_apply_id = self.after(TIME_APPLY_MS, self._apply_time)
         if hasattr(self, '_note_lbl'):
             self._refresh_view()
 
+    def _cancel_time_apply(self) -> None:
+        if self._time_apply_id is not None:
+            self.after_cancel(self._time_apply_id)
+            self._time_apply_id = None
+
+    def _apply_time(self) -> None:
+        """打ち込みが止まったら反映する。入力中の欄は書き換えない。"""
+        self._time_apply_id = None
+        if self._loading or self._closing or self._time_invalid():
+            return
+        h, m = self._committed_hour(), self._committed_min()
+        if (h, m) == (self._cfg.get('stop_hour'), self._cfg.get('stop_min')):
+            return
+        if self._running():
+            self._stop_target = self._calc_stop_target()
+        self._save()
+
+    def _on_click_outside(self, event: tk.Event) -> None:
+        """時刻欄の外をクリックしたら、入力を確定する。"""
+        if isinstance(event.widget, tk.Spinbox):
+            return
+        try:
+            focused = self.focus_get()
+        except (KeyError, tk.TclError):
+            return
+        if isinstance(focused, tk.Spinbox):
+            self.focus_set()
+            self._commit_time()
+
     def _commit_time(self, *_):
-        """確定: 範囲内に丸めて2桁にし、保存する。"""
+        """確定: 2桁にそろえて保存する。範囲外なら元の値に戻して知らせる。"""
         if self._loading or self._closing:
             return
+        self._cancel_time_apply()
+        out_of_range = any(
+            var.get() and not stoptimer.time_field_valid(var.get(), maxval)
+            for var, maxval in ((self._stop_hour, 23), (self._stop_min, 59)))
         h = f'{self._committed_hour():02d}'
         m = f'{self._committed_min():02d}'
         if self._stop_hour.get() != h:
@@ -835,6 +917,10 @@ class App(tk.Tk):
             self._stop_target = self._calc_stop_target()
         if changed:
             self._save()
+        if out_of_range:
+            self._time_notice = (f'範囲外のため {h}:{m} に戻しました',
+                                 time.monotonic() + TIME_NOTICE_SEC)
+            self._refresh_view()
 
     def _on_timer_toggle(self) -> None:
         self._update_time_fields_state()
@@ -907,6 +993,8 @@ class App(tk.Tk):
     def _note_text(self, now: datetime.datetime) -> str:
         if self._update_note:
             return self._update_note
+        if self._time_notice is not None and time.monotonic() < self._time_notice[1]:
+            return self._time_notice[0]
         if self._timer_active() and self._time_invalid():
             return '時刻は 0〜23 時、0〜59 分で入力してください'
         if self._running():
@@ -915,7 +1003,7 @@ class App(tk.Tk):
             return 'クリックで OFF にします'
         if self._auto_stopped_at is not None:
             return stoptimer.stopped_note(self._auto_stopped_at)
-        return 'クリックで ON にします'
+        return ''
 
     def _tray_state(self) -> tuple:
         running = self._running()
@@ -926,19 +1014,33 @@ class App(tk.Tk):
                 self._committed_hour(), self._committed_min())
         return running, stop_label, stoptimer.tray_title(running, stop_label)
 
+    def _update_window_icon(self) -> None:
+        running = self._running()
+        if running == self._icon_shown or running not in self._icons:
+            return
+        self._icon_shown = running
+        try:
+            self.iconphoto(True, self._icons[running])
+            if self._settings_win is not None and self._alive(self._settings_win):
+                self._settings_win.iconphoto(False, self._icons[running])
+        except tk.TclError:
+            pass
+
     def _refresh_view(self) -> None:
         if self._closing or not hasattr(self, '_state_lbl'):
             return
         now = datetime.datetime.now()
-        if self._running():
-            text = 'ON'
-            if self._start_time is not None:
-                text += '  ' + stoptimer.format_elapsed((now - self._start_time).total_seconds())
+        # ON/OFF の文字はトグルに出ているので、ここでは繰り返さない
+        if not self._running():
+            text = 'クリックで ON にします'
+        elif self._start_time is not None:
+            text = '経過 ' + stoptimer.format_elapsed((now - self._start_time).total_seconds())
         else:
-            text = 'OFF'
+            text = 'ON'
         if self._state_lbl.cget('text') != text:
             self._state_lbl.configure(text=text)
         self._style_state_label()
+        self._update_window_icon()
         note = self._note_text(now)
         if self._note_lbl.cget('text') != note:
             self._note_lbl.configure(text=note)
@@ -1021,6 +1123,7 @@ class App(tk.Tk):
         """ウィンドウを隠してトレイだけにする。トレイが使えなければ False。"""
         if not self._tray.available:
             return False
+        self._commit_time()
         # メインが隠れているのに設定ウィンドウだけ浮いている状態を避ける
         self._close_settings_window()
         self._save_position()
@@ -1237,6 +1340,7 @@ class App(tk.Tk):
     # ── ウィンドウの操作と終了 ────────────────────────────────────────────
 
     def _on_close(self) -> None:
+        self._commit_time()
         if self._close_to_tray.get() and self._go_to_tray():
             return
         # トレイに格納しない設定か、トレイが使えない: 通常の終了
@@ -1272,6 +1376,7 @@ class App(tk.Tk):
         """終了処理はすべてここを通す。二重に走らないようにする。"""
         if self._closing:
             return
+        self._commit_time()
         self._closing = True
         try:
             if reason != 'update':
